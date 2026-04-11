@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI WhatsApp Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f0f2f5; font-family: 'Segoe UI', sans-serif; }
+        .sidebar { background: #111b21; min-height: 100vh; color: #e9edef; padding: 20px; }
+        .main-content { padding: 30px; }
+        .contact-card { background: white; border-radius: 8px; border-left: 5px solid #ccc; padding: 15px; margin-bottom: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .contact-card.active { border-left-color: #00a884; }
+        .chat-preview { background: #f8f9fa; border-radius: 5px; padding: 10px; font-size: 0.85rem; max-height: 150px; overflow-y: auto; margin-top: 10px; }
+        .status-badge { font-size: 0.75rem; padding: 4px 8px; border-radius: 12px; }
+        .btn-whatsapp { background-color: #00a884; color: white; border: none; }
+        .btn-whatsapp:hover { background-color: #008f72; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-3 col-lg-2 sidebar">
+                <h4 class="mb-4">AI WhatsApp</h4>
+                <div id="wa-status" class="small text-warning mb-2">● Connecting...</div>
+                <hr>
+                <div class="nav flex-column nav-pills">
+                    <button class="nav-link active text-white text-start" type="button">Contacts Manager</button>
+                </div>
+            </div>
+
+            <div class="col-md-9 col-lg-10 main-content">
+                <div id="wa-alert" class="alert alert-info">
+                    <strong>Notice:</strong> Connecting to WhatsApp. Scan the QR code in your terminal if you haven't linked yet.
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2>Manage AI Conversations</h2>
+                    <button onclick="fetchData()" class="btn btn-whatsapp btn-sm">Sync Now</button>
+                </div>
+
+                <div id="contacts-list" class="row">
+                    <!-- Loaded via JS -->
+                </div>
+
+                <!-- Start New Chat Section -->
+                <div class="mt-5 p-4 bg-white rounded shadow-sm">
+                    <h4>Start Chat with New Number</h4>
+                    <p class="text-muted small">Enter phone number with country code (e.g. 15551234567) to start an AI conversation even if not in contacts.</p>
+                    <div class="input-group mb-3" style="max-width: 500px;">
+                        <input type="text" id="new-phone-number" class="form-control" placeholder="Phone number (e.g. 15551234567)">
+                        <button class="btn btn-whatsapp" type="button" onclick="startChatWithNumber()">🚀 Start AI Chat</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Instructions -->
+    <div class="modal fade" id="configModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">AI Persona for <span id="modalContactName"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted">Direct how the AI should talk to this specific person.</p>
+                    <textarea id="modalInstructions" class="form-control" rows="4" placeholder="Specific instructions for this contact..."></textarea>
+                    
+                    <div class="mt-3">
+                        <h6>Recent Context</h6>
+                        <div id="modalChatHistory" class="chat-preview">Loading history...</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" onclick="saveConfig()" class="btn btn-whatsapp">Enable & Save AI</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let contacts = [];
+        let authorized = {};
+        let currentEditingId = null;
+
+        const configModal = new bootstrap.Modal(document.getElementById('configModal'));
+
+        async function fetchData() {
+            try {
+                const sRes = await fetch('/api/status');
+                const status = await sRes.json();
+                
+                const statusEl = document.getElementById('wa-status');
+                const alertEl = document.getElementById('wa-alert');
+
+                if (status.ready) {
+                    statusEl.innerText = '● WhatsApp Connected';
+                    statusEl.className = 'small text-success mb-2';
+                    alertEl.style.display = 'none';
+
+                    const [cRes, aRes] = await Promise.all([fetch('/api/contacts'), fetch('/api/authorized')]);
+                    contacts = await cRes.json();
+                    authorized = await aRes.json();
+                    render();
+                } else {
+                    statusEl.innerText = '● Connecting to WhatsApp...';
+                    statusEl.className = 'small text-warning mb-2';
+                    alertEl.style.display = 'block';
+                }
+            } catch (err) {
+                console.error("Failed to fetch data:", err);
+            }
+        }
+
+        function render() {
+            const list = document.getElementById('contacts-list');
+            list.innerHTML = '';
+            
+            // Create a temporary list of all IDs to show
+            const allIds = new Set(contacts.map(c => c.id));
+            Object.keys(authorized).forEach(id => allIds.add(id));
+
+            allIds.forEach(id => {
+                const c = contacts.find(contact => contact.id === id) || { id: id, name: id.split('@')[0], pushname: '' };
+                const config = authorized[id];
+                const isEnabled = !!config;
+                const div = document.createElement('div');
+                div.className = 'col-md-6 mb-3';
+                div.innerHTML = `
+                    <div class="contact-card ${isEnabled ? 'active' : ''}">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h6 class="mb-1">${c.name || c.pushname || 'Unknown'}</h6>
+                                <span class="text-muted small">${c.id}</span>
+                            </div>
+                            <span class="status-badge ${isEnabled ? 'bg-success text-white' : 'bg-light text-secondary'}">
+                                ${isEnabled ? 'AI Active' : 'AI Offline'}
+                            </span>
+                        </div>
+                        ${isEnabled ? `<div class="mt-2 small text-truncate text-success"><strong>Instructions:</strong> ${config.instructions || 'Default'}</div>` : ''}
+                        <div class="mt-3 d-flex gap-2 flex-wrap">
+                            <button onclick="openConfig('${c.id}', '${c.name || c.pushname || 'Unknown'}')" class="btn btn-sm btn-outline-primary">
+                                ${isEnabled ? 'Adjust AI' : 'Set Instructions'}
+                            </button>
+                            ${isEnabled ? `
+                                <button onclick="initiateConversation('${c.id}')" class="btn btn-sm btn-whatsapp">🚀 Start Now</button>
+                                <button onclick="toggleAI('${c.id}', true)" class="btn btn-sm btn-outline-danger">Stop AI</button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        async function initiateConversation(id) {
+            const btn = event.target;
+            const originalText = btn.innerText;
+            btn.innerText = 'Sending...';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('/api/initiate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contactId: id })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    btn.innerText = '✅ Sent!';
+                    setTimeout(() => { btn.innerText = originalText; btn.disabled = false; }, 2000);
+                } else {
+                    alert(data.error || 'Failed');
+                    btn.innerText = originalText; btn.disabled = false;
+                }
+            } catch (err) {
+                btn.innerText = originalText; btn.disabled = false;
+            }
+        }
+
+        async function openConfig(id, name) {
+            currentEditingId = id;
+            document.getElementById('modalContactName').innerText = name;
+            const config = authorized[id] || { instructions: '' };
+            document.getElementById('modalInstructions').value = config.instructions;
+            configModal.show();
+            
+            const histDiv = document.getElementById('modalChatHistory');
+            histDiv.innerHTML = 'Loading history...';
+            
+            try {
+                const hRes = await fetch(`/api/history/${encodeURIComponent(id)}`);
+                const history = await hRes.json();
+                histDiv.innerHTML = history.length ? history.map(m => `
+                    <div class="mb-1"><strong>${m.role === 'user' ? 'Them' : 'AI'}:</strong> ${m.content}</div>
+                `).join('') : 'No history found.';
+            } catch (err) {
+                histDiv.innerHTML = 'Error loading history.';
+            }
+        }
+
+        async function saveConfig() {
+            const instructions = document.getElementById('modalInstructions').value;
+            await fetch('/api/authorized', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contactId: currentEditingId, instructions })
+            });
+            configModal.hide();
+            fetchData();
+        }
+
+        async function toggleAI(id, isStop) {
+            if (isStop) {
+                await fetch('/api/authorized', {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contactId: id })
+                });
+                fetchData();
+            }
+        }
+
+        async function startChatWithNumber() {
+            const input = document.getElementById('new-phone-number');
+            let number = input.value.trim().replace(/\D/g, '');
+            if (!number) return alert('Please enter a valid number');
+            
+            const contactId = number + '@c.us';
+            
+            // First, enable AI for this number with default instructions
+            await fetch('/api/authorized', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contactId, instructions: 'Be a helpful AI assistant. Keep responses brief and human-like. Do NOT write in paragraphs.' })
+            });
+
+            input.value = '';
+            
+            // Refresh data so it shows up in the list
+            await fetchData();
+            
+            // Immediately open the instruction modal for this new contact
+            openConfig(contactId, number);
+        }
+
+        fetchData();
+        setInterval(fetchData, 5000); // Check status every 5s
+    </script>
+</body>
+</html>

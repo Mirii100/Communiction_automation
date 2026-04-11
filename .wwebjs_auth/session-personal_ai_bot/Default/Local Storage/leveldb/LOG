@@ -1,0 +1,20 @@
+2026/04/11-05:33:54.367 254c Reusing MANIFEST C:\Users\Admin\Documents\project\.wwebjs_auth\session-personal_ai_bot\Default\Local Storage\leveldb/MANIFEST-000001
+2026/04/11-05:33:54.393 254c Recovering log #12
+2026/04/11-05:33:54.400 254c Reusing old log C:\Users\Admin\Documents\project\.wwebjs_auth\session-personal_ai_bot\Default\Local Storage\leveldb/000012.log 
+2026/04/11-06:28:43.025 3674 Level-0 table #16: started
+2026/04/11-06:28:43.092 3674 Level-0 table #16: 14822 bytes OK
+2026/04/11-06:28:43.114 3674 Delete type=0 #12
+2026/04/11-06:28:43.115 3674 Compacting 4@0 + 0@1 files
+2026/04/11-06:28:43.169 3674 Generated table #17@0: 150 keys, 10753 bytes
+2026/04/11-06:28:43.169 3674 Compacted 4@0 + 0@1 files => 10753 bytes
+2026/04/11-06:28:43.201 3674 compacted to: files[ 0 1 0 0 0 0 0 ]
+2026/04/11-06:28:43.204 3674 Delete type=2 #3
+2026/04/11-06:28:43.204 3674 Delete type=2 #10
+2026/04/11-06:28:43.204 3674 Delete type=2 #13
+2026/04/11-06:28:43.204 3674 Delete type=2 #16
+2026/04/11-10:44:07.099 3674 Level-0 table #19: started
+2026/04/11-10:44:07.227 3674 Level-0 table #19: 14468 bytes OK
+2026/04/11-10:44:07.269 3674 Delete type=0 #15
+2026/04/11-13:03:55.091 3674 Level-0 table #21: started
+2026/04/11-13:03:55.136 3674 Level-0 table #21: 14763 bytes OK
+2026/04/11-13:03:55.184 3674 Delete type=0 #18

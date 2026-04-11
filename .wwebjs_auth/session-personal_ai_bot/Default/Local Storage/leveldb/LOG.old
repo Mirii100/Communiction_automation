@@ -1,0 +1,6 @@
+2026/04/11-04:48:42.817 1e0c Reusing MANIFEST C:\Users\Admin\Documents\project\.wwebjs_auth\session-personal_ai_bot\Default\Local Storage\leveldb/MANIFEST-000001
+2026/04/11-04:48:42.833 1e0c Recovering log #9
+2026/04/11-04:48:42.836 1e0c Reusing old log C:\Users\Admin\Documents\project\.wwebjs_auth\session-personal_ai_bot\Default\Local Storage\leveldb/000009.log 
+2026/04/11-05:21:47.189 106c Level-0 table #13: started
+2026/04/11-05:21:47.243 106c Level-0 table #13: 16453 bytes OK
+2026/04/11-05:21:47.264 106c Delete type=0 #9
